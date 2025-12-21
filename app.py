@@ -203,21 +203,49 @@ st.markdown("---")
 with st.sidebar:
     st.header("⚙️ Kontroller")
     
-    if st.button("🚀 Testi Başlat", disabled=st.session_state.test_running, use_container_width=True):
-        domains = siteleri_yukle()
-        if domains:
+    # Site sayısı seçici
+    domains_all = siteleri_yukle()
+    total_sites = len(domains_all) if domains_all else 0
+    
+    if total_sites > 0:
+        st.subheader("📊 Test Ayarları")
+        max_sites = st.slider(
+            "Test Edilecek Site Sayısı",
+            min_value=1,
+            max_value=total_sites,
+            value=min(50, total_sites),  # Varsayılan olarak 50 veya toplam site sayısı
+            step=1,
+            disabled=st.session_state.test_running,
+            help=f"Toplam {total_sites} site mevcut. Kaç tanesini test etmek istediğinizi seçin."
+        )
+        st.caption(f"📌 Toplam {total_sites} site mevcut")
+    else:
+        max_sites = 0
+        st.warning("⚠️ Site listesi yüklenemedi!")
+    
+    st.markdown("---")
+    
+    if st.button("🚀 Testi Başlat", disabled=st.session_state.test_running or max_sites == 0, use_container_width=True):
+        if domains_all and max_sites > 0:
+            # Seçilen sayı kadar siteyi al
+            selected_domains = domains_all[:max_sites]
             st.session_state.test_running = True
             st.session_state.test_results = []
             st.session_state.test_started = False
-            st.session_state.progress = {'current': 0, 'total': len(domains)}
+            st.session_state.progress = {'current': 0, 'total': len(selected_domains)}
+            st.session_state.selected_domains = selected_domains
             st.rerun()
     
     if st.button("⏹️ Testi Durdur", disabled=not st.session_state.test_running, use_container_width=True):
         st.session_state.test_running = False
+        if 'selected_domains' in st.session_state:
+            del st.session_state.selected_domains
         st.rerun()
     
     if st.button("🗑️ Sonuçları Temizle", disabled=st.session_state.test_running, use_container_width=True):
         st.session_state.test_results = []
+        if 'selected_domains' in st.session_state:
+            del st.session_state.selected_domains
         st.rerun()
     
     st.markdown("---")
@@ -234,7 +262,12 @@ with st.sidebar:
 
 # Ana içerik alanı
 if st.session_state.test_running:
-    domains = siteleri_yukle()
+    # Seçilen domain listesini kullan
+    if 'selected_domains' in st.session_state:
+        domains = st.session_state.selected_domains
+    else:
+        domains = siteleri_yukle()
+    
     if domains:
         # İlerleme çubuğu ve durum metni
         progress_bar = st.progress(0)
@@ -283,11 +316,15 @@ if st.session_state.test_running:
             else:
                 # Test tamamlandı
                 st.session_state.test_running = False
+                if 'selected_domains' in st.session_state:
+                    del st.session_state.selected_domains
                 status_text.text("✅ Test tamamlandı!")
                 progress_bar.progress(1.0)
         else:
             # Test tamamlandı
             st.session_state.test_running = False
+            if 'selected_domains' in st.session_state:
+                del st.session_state.selected_domains
             status_text.text("✅ Test tamamlandı!")
             progress_bar.progress(1.0)
 

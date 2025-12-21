@@ -28,7 +28,7 @@ def html_den_site_cek(dosyayolu):
         return temiz_liste
 
     except FileNotFoundError:
-        print(f"HATA: '{dosya_yolu}' dosyası bulunamadı! Dosya adını kontrol et.")
+        print(f"HATA: '{dosyayolu}' dosyası bulunamadı! Dosya adını kontrol et.")
         return []
 
 print("HTML taranıyor...")
